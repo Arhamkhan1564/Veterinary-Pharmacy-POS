@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% from '_restock_table.html' import restock_card %}
+{% block title %}Day-End Restock - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h3 class="mb-0"><i class="bi bi-arrow-repeat me-2"></i>Day-End Restock</h3>
+    <div class="text-muted small">Check what each worker brought back &mdash; unused medicine goes straight back into stock.</div>
+  </div>
+  <div class="d-flex align-items-center gap-2 flex-wrap">
+    <input type="date" class="form-control form-control-sm" style="width:auto" value="{{ day.isoformat() }}"
+           onchange="if(this.value) location.href='{{ url_for('field_workers.day_end') }}?date='+this.value">
+    {% if not is_today %}
+      <a href="{{ url_for('field_workers.day_end') }}" class="btn btn-outline-secondary btn-sm">Today</a>
+    {% endif %}
+    {% if stats.pending %}
+    <button type="button" class="btn btn-outline-success" id="fillEveryone"><i class="bi bi-check2-all me-1"></i>Everyone: all back</button>
+    {% endif %}
+    {% if stats.pending or earlier %}
+    <button type="button" class="btn btn-success" id="restockAll" title="Mark everything as brought back and save it into stock right now"><i class="bi bi-box-arrow-in-down me-1"></i>Restock All</button>
+    {% endif %}
+    <a href="{{ url_for('field_workers.day_end_print', date=day.isoformat()) }}" class="btn btn-primary">
+      <i class="bi bi-printer me-1"></i>Print List
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="card shadow-sm h-100 de-stat"><div class="card-body">
+    <div class="text-muted small">Workers out</div><div class="num">{{ stats.workers }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm h-100 de-stat"><div class="card-body">
+    <div class="text-muted small">Units taken</div><div class="num">{{ stats.taken }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm h-100 de-stat border-success"><div class="card-body">
+    <div class="text-muted small">Units back in stock</div><div class="num text-success">{{ stats.returned }}</div></div></div></div>
+  <div class="col-6 col-md-3"><div class="card shadow-sm h-100 de-stat {{ 'border-warning' if stats.pending }}"><div class="card-body">
+    <div class="text-muted small">Still to check</div><div class="num {{ 'text-warning' if stats.pending }}">{{ stats.pending }}</div></div></div></div>
+</div>
+
+{% if not groups and not earlier %}
+  <div class="card shadow-sm"><div class="card-body text-center text-muted py-5">
+    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+    No medicine was given to field workers on {{ day.strftime('%d-%m-%Y') }}, and nothing is waiting from earlier days.
+  </div></div>
+{% else %}
+<form method="POST" action="{{ url_for('field_workers.day_end_save') }}" id="restockForm">
+  <input type="hidden" name="date" value="{{ day.isoformat() }}">
+  {% set ns = namespace(n=0) %}
+
+  {% if earlier %}
+  <div class="alert alert-warning d-flex align-items-center gap-2 py-2">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div><strong>Not restocked from earlier days.</strong> These workers have not returned/checked medicine from a previous day. Check it now &mdash; it is still missing from stock.</div>
+  </div>
+  {% for g in earlier %}{{ restock_card(g, ns, show_date=True) }}{% endfor %}
+  {% endif %}
+
+  {% if groups %}
+  <h5 class="mb-2 mt-3">Taken on {{ day.strftime('%d-%m-%Y') }}</h5>
+  {% for g in groups %}{{ restock_card(g, ns) }}{% endfor %}
+  {% endif %}
+
+  <div class="de-savebar no-print d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="text-muted small"><i class="bi bi-info-circle me-1"></i>Leave a box empty to check it later. Type <strong>0</strong> if nothing came back.</div>
+    <button type="submit" class="btn btn-success btn-lg"><i class="bi bi-box-arrow-in-down me-1"></i>Save &amp; Restock</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/restock.js') }}"></script>{% endblock %}

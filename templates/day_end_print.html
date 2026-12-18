@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% block title %}Day-End List {{ day.strftime('%d-%m-%Y') }} - {{ shop_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .sheet {
+    width: 80mm; max-width: 100%; margin: 0 auto; background: #fff; color: #000;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    padding: 14px 12px 12px; border-radius: 6px;
+    box-shadow: 0 0 0 1px #e2e2e2, 0 6px 20px rgba(0,0,0,.10);
+  }
+  .sheet.w58 { width: 58mm; padding: 10px 6px; }
+  .sheet .shop  { font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .5px; }
+  .sheet .title { font-weight: 800; font-size: 14px; letter-spacing: .8px; border: 2px solid #000; padding: 3px 0; margin: 6px 0; }
+  .sheet .meta  { font-size: 11.5px; line-height: 1.6; }
+  .sheet .div   { border-top: 1.5px dashed #555; margin: 7px 0; }
+  .sheet .worker { font-weight: 800; font-size: 14px; background: #000; color: #fff; padding: 2px 6px; margin-top: 8px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .sheet table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .sheet th { font-size: 10.5px; text-transform: uppercase; border-bottom: 1.5px solid #000; padding: 3px 0; }
+  .sheet td { padding: 5px 0; vertical-align: middle; border-bottom: 1px dotted #999; }
+  .sheet td.name { font-weight: 700; padding-right: 4px; }
+  .sheet td.num  { text-align: center; font-weight: 800; font-size: 14px; }
+  .sheet .blank  { display: inline-block; width: 26px; border-bottom: 1.5px solid #000; height: 16px; }
+  .sheet .foot   { font-size: 11px; }
+  .sheet .sign   { margin-top: 14px; font-size: 11px; }
+  .sheet .credit { font-size: 9px; color: #555; }
+
+  @media print {
+    @page { size: 80mm auto; margin: 0; }
+    .no-print, .sidebar, .navbar, .topbar, .app-footer { display: none !important; }
+    main { padding: 0 !important; margin: 0 !important; }
+    body { margin: 0; background: #fff !important; }
+    .sheet { width: 100%; padding: 4px 6px; box-shadow: none; border-radius: 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2 no-print">
+  <a href="{{ url_for('field_workers.day_end', date=day.isoformat()) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Day-End
+  </a>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Paper width">
+    <input type="radio" class="btn-check" name="paperWidth" id="width80" value="80" autocomplete="off">
+    <label class="btn btn-outline-secondary" for="width80">80mm</label>
+    <input type="radio" class="btn-check" name="paperWidth" id="width58" value="58" autocomplete="off">
+    <label class="btn btn-outline-secondary" for="width58">58mm</label>
+  </div>
+  <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+
+<div class="alert alert-info no-print py-2 px-3 mb-3" style="font-size:12.5px;">
+  <i class="bi bi-info-circle me-1"></i>
+  Set <strong>Destination</strong> to your thermal printer, <strong>Margins</strong> to None, <strong>Scale</strong> 100%.
+  Medicines not yet checked print a blank line under <strong>Back</strong> so you can write the number by hand.
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="text-center">
+    <div class="shop">{{ shop_name }}</div>
+    <div class="title">FIELD MEDICINE - DAY-END LIST</div>
+  </div>
+  <div class="meta">
+    <div><b>Date:</b> {{ day.strftime('%d-%m-%Y (%A)') }}</div>
+    <div><b>Printed:</b> {{ printed_at.strftime('%I:%M %p') }}</div>
+  </div>
+  <div class="div"></div>
+
+  {% if earlier %}
+    <div class="title" style="font-size:12px;">NOT RESTOCKED - EARLIER DAYS</div>
+    {% for g in earlier %}
+    <div class="worker">{{ g.worker.name }}</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left">Medicine</th>
+          <th>Out</th>
+          <th>Back</th>
+          <th>Since</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in g.rows %}
+        <tr>
+          <td class="name">{{ r.name }}</td>
+          <td class="num">{{ r.taken }}</td>
+          <td class="num"><span class="blank"></span></td>
+          <td class="num" style="font-size:11px;">{{ r.since.strftime('%d/%m') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endfor %}
+    <div class="div"></div>
+    <div class="title" style="font-size:12px;">TAKEN TODAY</div>
+  {% endif %}
+
+  {% if not groups %}
+    <div class="text-center py-3">No medicine went out on this day.</div>
+  {% else %}
+    {% for g in groups %}
+    <div class="worker">{{ g.worker.name }}</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left">Medicine</th>
+          <th>Out</th>
+          <th>Back</th>
+          <th>Used</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in g.rows %}
+        <tr>
+          <td class="name">{{ r.name }}</td>
+          <td class="num">{{ r.taken }}</td>
+          <td class="num">{% if r.restocked %}{{ r.returned }}{% else %}<span class="blank"></span>{% endif %}</td>
+          <td class="num">{% if r.restocked %}{{ r.used }}{% else %}<span class="blank"></span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% endfor %}
+
+    <div class="div"></div>
+    <div class="foot">
+      <div class="d-flex justify-content-between"><span>Workers</span><b>{{ stats.workers }}</b></div>
+      <div class="d-flex justify-content-between"><span>Medicines</span><b>{{ stats.lines }}</b></div>
+      <div class="d-flex justify-content-between"><span>Units out</span><b>{{ stats.taken }}</b></div>
+      <div class="d-flex justify-content-between"><span>Units back</span><b>{{ stats.returned }}</b></div>
+      {% if earlier %}<div class="d-flex justify-content-between"><span>Earlier days, unchecked</span><b>{{ earlier_stats.pending }}</b></div>{% endif %}
+    </div>
+    <div class="sign">Checked by: ______________</div>
+  {% endif %}
+
+  <div class="div"></div>
+  <div class="text-center credit">Software by {{ developer_name }}{% if developer_phone %} &bull; {{ developer_phone }}{% endif %}</div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var box = document.getElementById('sheet');
+    var r80 = document.getElementById('width80'), r58 = document.getElementById('width58');
+    var tag = document.createElement('style'); document.head.appendChild(tag);
+    function apply(mm) {
+      box.classList.toggle('w58', mm === '58');
+      tag.textContent = '@media print { @page { size: ' + mm + 'mm auto; margin: 0; } }';
+      try { localStorage.setItem('receiptPaperWidth', mm); } catch (e) {}
+    }
+    var saved = '{{ config.RECEIPT_DEFAULT_WIDTH_MM|default(80) }}';
+    try { saved = localStorage.getItem('receiptPaperWidth') || saved; } catch (e) {}
+    saved = String(saved) === '58' ? '58' : '80';
+    (saved === '58' ? r58 : r80).checked = true;
+    apply(saved);
+    r80.addEventListener('change', function () { apply('80'); });
+    r58.addEventListener('change', function () { apply('58'); });
+    window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+  })();
+</script>
+{% endblock %}

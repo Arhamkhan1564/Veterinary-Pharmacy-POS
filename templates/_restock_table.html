@@ -1,0 +1,71 @@
+{# One worker's restock card. Used by the Day-End page and the worker's own page.
+   g = group from routes.field_workers, ns = shared jinja namespace (row counter),
+   show_date = show WHEN it was taken (for medicine still out from earlier days). #}
+{% macro restock_card(g, ns, show_date=False) %}
+<div class="card shadow-sm mb-3 restock-card">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <a href="{{ url_for('field_workers.worker_profile', worker_id=g.worker.id) }}" class="fw-bold text-decoration-none fs-5">
+        <i class="bi bi-person-badge me-1"></i>{{ g.worker.name }}</a>
+      {% if g.worker.phone %}<span class="text-muted small ms-2">{{ g.worker.phone }}</span>{% endif %}
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      {% if g.done %}
+        <span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>All checked</span>
+      {% else %}
+        <span class="badge bg-warning text-dark">{{ g.pending }} to check</span>
+        <button type="button" class="btn btn-sm btn-outline-success de-all-worker" title="Everything came back - fill all boxes">
+          <i class="bi bi-check2-all me-1"></i>All back
+        </button>
+      {% endif %}
+    </div>
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Medicine</th>
+          {% if show_date %}<th class="text-center">Taken on</th>{% endif %}
+          <th class="text-center">Taken</th>
+          <th class="text-center">Brought back</th>
+          <th class="text-center de-used">Used</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in g.rows %}
+        {% set n = ns.n %}{% set ns.n = ns.n + 1 %}
+        <tr class="de-row {{ 'is-pending' if not r.restocked }}" data-taken="{{ r.taken }}">
+          <td>
+            {{ r.name }}{% if r.unit %} <span class="text-muted small">({{ r.unit }})</span>{% endif %}
+            <input type="hidden" name="row" value="{{ n }}">
+            <input type="hidden" name="ids_{{ n }}" value="{{ r.item_ids|join(',') }}">
+          </td>
+          {% if show_date %}
+          <td class="text-center small">
+            {{ r.since.strftime('%d-%m-%Y') }}
+            <div>
+              {% if r.days_ago >= 2 %}<span class="badge bg-danger">{{ r.days_ago }} days ago</span>
+              {% elif r.days_ago == 1 %}<span class="badge bg-warning text-dark">yesterday</span>
+              {% else %}<span class="badge bg-secondary">today</span>{% endif %}
+            </div>
+          </td>
+          {% endif %}
+          <td class="text-center fw-semibold">{{ r.taken }}</td>
+          <td class="text-center">
+            <div class="d-inline-flex align-items-center gap-1">
+              <input type="number" inputmode="numeric" min="0" max="{{ r.taken }}" name="back_{{ n }}"
+                     class="form-control form-control-sm de-back" placeholder="0"
+                     value="{{ r.returned if r.restocked else '' }}">
+              <button type="button" class="btn btn-sm btn-outline-success de-all" title="Everything came back">All</button>
+            </div>
+          </td>
+          <td class="text-center de-used-cell fw-bold">
+            {% if r.restocked %}{{ r.used }}{% else %}<span class="text-muted">&ndash;</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
