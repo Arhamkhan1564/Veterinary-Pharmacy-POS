@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Customers - {{ shop_name }}{% endblock %}
+{% block content %}
+<h3 class="mb-3"><i class="bi bi-people me-2"></i>Customers</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><strong>Add Customer</strong></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('customers.add_customer') }}" class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Phone Number</label>
+            <input type="text" name="phone" class="form-control">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Customer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <h5 class="mb-2">All Customers</h5>
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th class="text-end">Payable Amount</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in customers %}
+            <tr>
+              <td><a href="{{ url_for('customers.customer_profile', customer_id=c.id) }}">{{ c.name }}</a></td>
+              <td>{{ c.phone or '-' }}</td>
+              <td class="text-end {{ 'text-danger fw-bold' if c.balance > 0 }}">{{ c.balance|money }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('customers.customer_profile', customer_id=c.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                <form method="POST" action="{{ url_for('customers.delete_customer', customer_id=c.id) }}" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this customer and all their records?');"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No customers added yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
