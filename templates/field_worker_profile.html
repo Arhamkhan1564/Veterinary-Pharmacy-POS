@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% from '_restock_table.html' import restock_card %}
+{% block title %}{{ worker.name }} - {{ shop_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="mb-0"><i class="bi bi-person-badge me-2"></i>{{ worker.name }}</h3>
+  <a href="{{ url_for('field_workers.worker_list') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Back to Field Medicine</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Phone Number</div>
+        <div class="fs-5 fw-bold">{{ worker.phone or '-' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Medicine Taken Today</div>
+        <div class="fs-5 fw-bold">{{ today.taken if today else 0 }} <span class="fs-6 fw-normal text-muted">units</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm h-100 {{ 'border-warning' if pending else 'border-success' }}">
+      <div class="card-body">
+        <div class="text-muted small">Waiting to Restock</div>
+        {% if pending %}
+          <div class="fs-5 fw-bold text-warning"><i class="bi bi-hourglass-split me-1"></i>{{ pending_units }} <span class="fs-6 fw-normal text-muted">units still out</span></div>
+          <div class="small text-muted">since {{ pending.oldest.strftime('%d-%m-%Y') }}</div>
+        {% else %}
+          <div class="fs-5 fw-bold text-success"><i class="bi bi-check-circle-fill me-1"></i>All restocked</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if pending %}
+<form method="POST" action="{{ url_for('field_workers.day_end_save') }}" id="restockForm" class="mb-4">
+  <input type="hidden" name="date" value="{{ today_iso }}">
+  <input type="hidden" name="worker_id" value="{{ worker.id }}">
+  {% set ns = namespace(n=0) %}
+  <h5 class="mb-2"><i class="bi bi-arrow-repeat me-1"></i>Restock &mdash; what did {{ worker.name }} bring back?</h5>
+  {{ restock_card(pending, ns, show_date=True) }}
+  <button type="submit" class="btn btn-success"><i class="bi bi-box-arrow-in-down me-1"></i>Save &amp; Restock</button>
+  <span class="text-muted small ms-2">Works for any day &mdash; even if it's been several days.</span>
+</form>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header bg-white"><strong>Give Medicine for Field Use</strong></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('field_workers.take_medicine', worker_id=worker.id) }}" class="row g-3">
+          <div class="col-12">
+            {% with picker_mode='issue' %}{% include '_medicine_picker.html' %}{% endwith %}
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-box-arrow-up-right me-1"></i>Give Medicine</button>
+            <a href="{{ url_for('field_workers.day_end') }}" class="btn btn-outline-success ms-1"><i class="bi bi-arrow-repeat me-1"></i>Day-End Restock</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="card shadow-sm mt-3">
+      <div class="card-header bg-white"><strong>Edit Profile</strong></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('field_workers.edit_worker', worker_id=worker.id) }}" class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" value="{{ worker.name }}" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Phone Number</label>
+            <input type="text" name="phone" class="form-control" value="{{ worker.phone or '' }}">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-outline-primary btn-sm"><i class="bi bi-save me-1"></i>Save Changes</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <h5 class="mb-2">Medicine History</h5>
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Medicines</th>
+              <th>Status</th>
+              <th class="text-end"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in worker.transactions %}
+            <tr>
+              <td>{{ t.created_at.strftime('%d-%m-%Y %I:%M %p') }}</td>
+              <td>
+                {% for i in t.items %}
+                  <div class="small">
+                    {{ i.product_name }} <strong>x{{ i.qty }}</strong>
+                    {% if i.restocked_at %}
+                      <span class="text-muted">&rarr; {{ i.returned_qty }} back, {{ i.used_qty }} used</span>
+                    {% endif %}
+                  </div>
+                {% else %}
+                  <div class="small">{{ t.product_name }} x{{ t.qty }}</div>
+                {% endfor %}
+              </td>
+              <td>
+                {% if t.is_restocked %}
+                  <span class="badge bg-success">Restocked</span>
+                {% elif t.is_today %}
+                  <span class="badge bg-warning text-dark">Out</span>
+                {% else %}
+                  <span class="badge bg-secondary">Not checked</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('field_workers.print_transaction', transaction_id=t.id) }}" class="btn btn-sm btn-outline-secondary" title="Print this medicine slip" target="_blank">
+                  <i class="bi bi-printer"></i>
+                </a>
+                {% if t.can_undo %}
+                <form method="POST" action="{{ url_for('field_workers.undo_take', transaction_id=t.id) }}" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="Entered by mistake? Cancel and put the stock back"
+                          onclick="return confirm('Cancel this entry and put the medicine back in stock?');"><i class="bi bi-arrow-counterclockwise"></i></button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No medicine given yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{{ url_for('static', filename='js/restock.js') }}"></script>{% endblock %}

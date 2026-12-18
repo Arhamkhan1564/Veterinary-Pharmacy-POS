@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Medicine Slip - {{ worker.name }} - {{ shop_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .sheet {
+    width: 80mm; max-width: 100%; margin: 0 auto; background: #fff; color: #000;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    padding: 14px 12px 12px; border-radius: 6px;
+    box-shadow: 0 0 0 1px #e2e2e2, 0 6px 20px rgba(0,0,0,.10);
+  }
+  .sheet.w58 { width: 58mm; padding: 10px 6px; }
+  .sheet .shop  { font-weight: 800; font-size: 15px; text-transform: uppercase; letter-spacing: .5px; }
+  .sheet .title { font-weight: 800; font-size: 14px; letter-spacing: .8px; border: 2px solid #000; padding: 3px 0; margin: 6px 0; }
+  .sheet .meta  { font-size: 11.5px; line-height: 1.6; }
+  .sheet .meta .label { color: #555; }
+  .sheet .div   { border-top: 1.5px dashed #555; margin: 7px 0; }
+  .sheet table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .sheet th { font-size: 10.5px; text-transform: uppercase; border-bottom: 1.5px solid #000; padding: 3px 0; }
+  .sheet td { padding: 5px 0; vertical-align: middle; border-bottom: 1px dotted #999; }
+  .sheet td.name { font-weight: 700; padding-right: 4px; }
+  .sheet td.num  { text-align: center; font-weight: 800; font-size: 14px; }
+  .sheet .foot   { font-size: 12px; }
+  .sheet .sign   { margin-top: 16px; font-size: 11px; }
+  .sheet .credit { font-size: 9px; color: #555; }
+
+  @media print {
+    @page { size: 80mm auto; margin: 0; }
+    .no-print, .sidebar, .navbar, .topbar, .app-footer { display: none !important; }
+    main { padding: 0 !important; margin: 0 !important; }
+    body { margin: 0; background: #fff !important; }
+    .sheet { width: 100%; padding: 4px 6px; box-shadow: none; border-radius: 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2 no-print">
+  <a href="{{ url_for('field_workers.worker_profile', worker_id=worker.id) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to {{ worker.name }}
+  </a>
+  <div class="btn-group btn-group-sm" role="group" aria-label="Paper width">
+    <input type="radio" class="btn-check" name="paperWidth" id="width80" value="80" autocomplete="off">
+    <label class="btn btn-outline-secondary" for="width80">80mm</label>
+    <input type="radio" class="btn-check" name="paperWidth" id="width58" value="58" autocomplete="off">
+    <label class="btn btn-outline-secondary" for="width58">58mm</label>
+  </div>
+  <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+
+<div class="alert alert-info no-print py-2 px-3 mb-3" style="font-size:12.5px;">
+  <i class="bi bi-info-circle me-1"></i>
+  Set <strong>Destination</strong> to your thermal printer, <strong>Margins</strong> to None, <strong>Scale</strong> 100%.
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="text-center">
+    <div class="shop">{{ shop_name }}</div>
+    <div class="title">MEDICINE ISSUE SLIP</div>
+  </div>
+  <div class="meta">
+    <div><span class="label">Worker:</span> <strong>{{ worker.name }}</strong></div>
+    {% if worker.phone %}<div><span class="label">Phone:</span> {{ worker.phone }}</div>{% endif %}
+    <div><span class="label">Date:</span> {{ transaction.created_at.strftime('%d-%m-%Y %I:%M %p') }}</div>
+    <div><span class="label">Slip #:</span> {{ transaction.id }}</div>
+  </div>
+  <div class="div"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align:left">Medicine</th>
+        <th>Qty</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% if transaction.items %}
+        {% for i in transaction.items %}
+        <tr>
+          <td class="name">{{ i.product_name }}</td>
+          <td class="num">{{ i.qty }}</td>
+        </tr>
+        {% endfor %}
+      {% else %}
+        <tr>
+          <td class="name">{{ transaction.product_name }}</td>
+          <td class="num">{{ transaction.qty }}</td>
+        </tr>
+      {% endif %}
+    </tbody>
+  </table>
+
+  <div class="div"></div>
+  <div class="foot">
+    <div class="d-flex justify-content-between"><span>Total units</span><strong>{{ transaction.total_qty or transaction.qty }}</strong></div>
+  </div>
+
+  <div class="sign">Handed over by: ______________</div>
+  <div class="sign">Received by: ______________</div>
+
+  <div class="div"></div>
+  <div class="text-center credit">Software by {{ developer_name }}{% if developer_phone %} &bull; {{ developer_phone }}{% endif %}</div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    var box = document.getElementById('sheet');
+    var r80 = document.getElementById('width80'), r58 = document.getElementById('width58');
+    var tag = document.createElement('style'); document.head.appendChild(tag);
+    function apply(mm) {
+      box.classList.toggle('w58', mm === '58');
+      tag.textContent = '@media print { @page { size: ' + mm + 'mm auto; margin: 0; } }';
+      try { localStorage.setItem('receiptPaperWidth', mm); } catch (e) {}
+    }
+    var saved = '{{ config.RECEIPT_DEFAULT_WIDTH_MM|default(80) }}';
+    try { saved = localStorage.getItem('receiptPaperWidth') || saved; } catch (e) {}
+    saved = String(saved) === '58' ? '58' : '80';
+    (saved === '58' ? r58 : r80).checked = true;
+    apply(saved);
+    r80.addEventListener('change', function () { apply('80'); });
+    r58.addEventListener('change', function () { apply('58'); });
+    window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Field Medicine - {{ shop_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="mb-0"><i class="bi bi-person-badge me-2"></i>Field Medicine</h3>
+  <a href="{{ url_for('field_workers.day_end') }}" class="btn btn-success">
+    <i class="bi bi-arrow-repeat me-1"></i>Day-End Restock
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><strong>Add Worker</strong></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('field_workers.add_worker') }}" class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Name</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Phone Number</label>
+            <input type="text" name="phone" class="form-control">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Worker</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <h5 class="mb-2">Workers</h5>
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th class="text-end">Not Restocked Yet</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for w in workers %}
+            <tr>
+              <td><a href="{{ url_for('field_workers.worker_profile', worker_id=w.id) }}">{{ w.name }}</a></td>
+              <td>{{ w.phone or '-' }}</td>
+              <td class="text-end">
+                {% set o = outstanding.get(w.id) %}
+                {% if o %}
+                  <span class="badge {{ 'bg-danger' if o.days >= 2 else 'bg-warning text-dark' }}">{{ o.units }} units</span>
+                  <div class="small text-muted">{% if o.days == 0 %}since today{% elif o.days == 1 %}since yesterday{% else %}{{ o.days }} days out{% endif %}</div>
+                {% else %}<span class="text-success"><i class="bi bi-check-circle"></i></span>{% endif %}
+              </td>
+              <td class="text-end">
+                <a href="{{ url_for('field_workers.worker_profile', worker_id=w.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                <form method="POST" action="{{ url_for('field_workers.delete_worker', worker_id=w.id) }}" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this worker and all their history?');"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No field workers added yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
