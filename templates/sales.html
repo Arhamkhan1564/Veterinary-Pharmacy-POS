@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Sales & Billing - {{ shop_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h3><i class="bi bi-cart-check me-2"></i>Sales &amp; Billing</h3><a class="btn btn-outline-primary" href="{{ url_for('sales.customer_phones') }}">Customer Phone List</a></div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <label class="form-label">Scan or Search Product (name or barcode)</label>
+        <input type="text" id="productSearch" class="form-control form-control-lg" placeholder="Type product name or scan barcode..." autofocus>
+        <div id="searchResults" class="list-group mt-2 shadow-sm" style="position: relative; z-index: 10;"></div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white"><strong>Cart</strong></div>
+      <div class="table-responsive">
+        <table class="table mb-0 align-middle" id="cartTable">
+          <thead class="table-light">
+            <tr>
+              <th>Product</th>
+              <th style="width:100px;">Qty</th>
+              <th style="width:130px;">Unit Price</th>
+              <th style="width:130px;">Subtotal</th>
+              <th style="width:50px;"></th>
+            </tr>
+          </thead>
+          <tbody id="cartBody">
+            <tr id="emptyCartRow"><td colspan="5" class="text-center text-muted py-4">Cart is empty. Search a product above to add it.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label">Customer Name (optional)</label>
+          <input type="text" id="customerName" class="form-control" placeholder="Walk-in customer">
+        </div>
+
+        <div class="mb-3">
+          <label for="customerPhone" class="form-label">Customer Phone (optional)</label>
+          <input type="tel" id="customerPhone" class="form-control" maxlength="30" placeholder="Leave blank if not provided" autocomplete="tel">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Discount</label>
+          <div class="input-group">
+            <select id="discountType" class="form-select" style="max-width: 140px;">
+              <option value="flat">Rs. Flat</option>
+              <option value="percentage">% Percent</option>
+            </select>
+            <input type="number" id="discountValue" class="form-control" value="0" min="0" step="0.01">
+          </div>
+        </div>
+
+        <hr>
+
+        <div class="d-flex justify-content-between mb-2">
+          <span>Subtotal</span>
+          <strong id="subtotalDisplay">Rs. 0.00</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Discount</span>
+          <strong id="discountDisplay" class="text-danger">- Rs. 0.00</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-3 fs-5">
+          <span>Grand Total</span>
+          <strong id="grandTotalDisplay">Rs. 0.00</strong>
+        </div>
+
+        <button id="checkoutBtn" class="btn btn-success btn-lg w-100" disabled>
+          <i class="bi bi-check2-circle me-1"></i>Confirm Sale &amp; Generate Invoice
+        </button>
+        <div id="checkoutError" class="alert alert-danger mt-2 d-none"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/sales.js') }}"></script>
+{% endblock %}
