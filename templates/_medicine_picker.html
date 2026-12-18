@@ -1,0 +1,38 @@
+{# Searchable medicine picker.
+   Expects `picker_products` (from models.picker_product_list()).
+   Default (sale) mode: price + flat discount per medicine + totals.
+   Issue mode (field workers - no money involved): set picker_mode='issue' before including;
+   shows only medicine + qty. Posts product_id[], qty[] (and discount[] in sale mode).
+   picker_optional=true: the form may be submitted with no medicine (e.g. a fee-only bill). #}
+<div class="medicine-picker" id="medicinePicker" data-mode="{{ picker_mode|default('sale') }}" data-optional="{{ '1' if picker_optional|default(false) else '' }}">
+  <div class="mp-search">
+    <i class="bi bi-search mp-search-icon"></i>
+    <input type="text" class="picker-search" autocomplete="off" autocapitalize="off" spellcheck="false"
+           placeholder="Search medicine or scan barcode...">
+    <button type="button" class="mp-clear d-none" aria-label="Clear search" tabindex="-1"><i class="bi bi-x-circle-fill"></i></button>
+    <div class="picker-results d-none" role="listbox"></div>
+  </div>
+
+  <div class="mp-summary d-none">
+    <span class="mp-summary-text"></span>
+    <button type="button" class="mp-clearall">Clear all</button>
+  </div>
+
+  <div class="picker-rows"></div>
+  <div class="picker-empty">
+    <i class="bi bi-capsule-pill"></i>
+    <div>No medicine added yet</div>
+    <small>Search above, tap a medicine to add it, then use <b>+</b> / <b>&minus;</b> for the quantity.</small>
+  </div>
+
+  {% if picker_mode|default('sale') != 'issue' %}
+  <div class="picker-totals border-top pt-2 mt-2 small d-none">
+    <div class="d-flex justify-content-between"><span>Medicines subtotal</span><span class="picker-subtotal">Rs. 0.00</span></div>
+    <div class="d-flex justify-content-between text-danger"><span>Total discount</span><span class="picker-discount">- Rs. 0.00</span></div>
+    <div class="d-flex justify-content-between fw-bold"><span>Medicines total</span><span class="picker-total">Rs. 0.00</span></div>
+  </div>
+  {% endif %}
+
+  <script type="application/json" id="pickerProductsData">{{ picker_products|tojson }}</script>
+</div>
+<script src="{{ url_for('static', filename='js/medicine_picker.js') }}?v=2"></script>
