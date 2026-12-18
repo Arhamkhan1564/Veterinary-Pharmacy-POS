@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+{% block title %}Bag - {{ shop_name }}{% endblock %}
+{% block content %}
+<h3 class="mb-3"><i class="bi bi-bag-check me-2"></i>Bag</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-6">
+    <div class="card summary-card shadow-sm h-100 border-primary bag-clickable-card" role="button" tabindex="0" data-bs-toggle="modal" data-bs-target="#currentBagModal">
+      <div class="card-body d-flex align-items-center gap-3">
+        <i class="bi bi-bag-check-fill fs-1 text-primary"></i>
+        <div>
+          <div class="text-muted small">Current Balance of Bag</div>
+          <div class="fs-3 fw-bold">{{ summary.balance|money }}</div>
+          <div class="text-primary small"><i class="bi bi-list-ul me-1"></i>View all receipts &amp; deductions</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-6">
+    <div class="card shadow-sm h-100 bag-clickable-card" role="button" tabindex="0" data-bs-toggle="modal" data-bs-target="#companyPaymentsModal">
+      <div class="card-body">
+        <div class="text-muted small">Amount Paid to Companies</div>
+        <div class="fs-4 fw-bold text-danger">- {{ summary.paid_to_companies|money }}</div>
+        <div class="text-primary small"><i class="bi bi-list-ul me-1"></i>View all company payments</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .bag-clickable-card { cursor: pointer; transition: box-shadow .15s ease, transform .15s ease; }
+  .bag-clickable-card:hover, .bag-clickable-card:focus { box-shadow: 0 .5rem 1rem rgba(0,0,0,.1); transform: translateY(-2px); }
+</style>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><strong>Add / Withdraw Money</strong></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('bag.add_manual') }}" class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Type</label>
+            <select name="kind" class="form-select" required>
+              <option value="in">Add money to Bag</option>
+              <option value="out">Take money out of Bag (for use)</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Amount</label>
+            <div class="input-group">
+              <span class="input-group-text">Rs.</span>
+              <input type="number" step="0.01" min="0.01" name="amount" class="form-control" required inputmode="decimal">
+            </div>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Note (optional)</label>
+            <input type="text" name="note" maxlength="300" class="form-control" placeholder="e.g. shop expense, personal use">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg me-1"></i>Save</button>
+          </div>
+          <div class="col-12 form-text">
+            The Bag is no longer linked to sales - enter the day's amount by hand here.
+            The Bag still shrinks automatically with every payment made to a company.
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong>Manual Add / Withdraw History</strong>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#currentBagModal">View All</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Note</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in manual_moves[:10] %}
+            <tr>
+              <td class="text-nowrap">{{ m.created_at.strftime('%d-%m-%Y') }}<div class="text-muted small">{{ m.created_at.strftime('%I:%M %p') }}</div></td>
+              <td class="small">{{ m.note or '-' }}</td>
+              <td class="text-end fw-bold {{ 'text-success' if m.kind == 'in' else 'text-danger' }}">
+                {{ '+' if m.kind == 'in' else '-' }} {{ m.amount|money }}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-4">No manual add/withdraw yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong>Recent Payments to Companies</strong>
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#companyPaymentsModal">View All</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Date</th>
+              <th>Company</th>
+              <th class="text-end">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in company_payments[:10] %}
+            <tr>
+              <td class="text-nowrap">{{ p.created_at.strftime('%d-%m-%Y') }}</td>
+              <td><a href="{{ url_for('companies.company_profile', company_id=p.company_id) }}">{{ p.company.name if p.company else '-' }}</a></td>
+              <td class="text-end fw-bold text-danger">- {{ p.amount|money }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3" class="text-center text-muted py-4">No company payments yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Current Bag: full history of receipts (add) & deductions (withdraw) -->
+<div class="modal fade" id="currentBagModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-bag-check-fill me-2 text-primary"></i>All Receipts &amp; Deductions - Current Bag</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Note</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for m in manual_moves %}
+              <tr>
+                <td class="text-nowrap">{{ m.created_at.strftime('%d-%m-%Y') }}<div class="text-muted small">{{ m.created_at.strftime('%I:%M %p') }}</div></td>
+                <td>
+                  {% if m.kind == 'in' %}<span class="badge bg-success-subtle text-success">Receipt (In)</span>
+                  {% else %}<span class="badge bg-danger-subtle text-danger">Deduction (Out)</span>{% endif %}
+                </td>
+                <td class="small">{{ m.note or '-' }}</td>
+                <td class="text-end fw-bold {{ 'text-success' if m.kind == 'in' else 'text-danger' }}">
+                  {{ '+' if m.kind == 'in' else '-' }} {{ m.amount|money }}
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No manual add/withdraw yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Paid to Companies: full history of company payments -->
+<div class="modal fade" id="companyPaymentsModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-building me-2 text-danger"></i>All Payments to Companies</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th>Date</th>
+                <th>Company</th>
+                <th class="text-end">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in company_payments %}
+              <tr>
+                <td class="text-nowrap">{{ p.created_at.strftime('%d-%m-%Y') }}</td>
+                <td><a href="{{ url_for('companies.company_profile', company_id=p.company_id) }}">{{ p.company.name if p.company else '-' }}</a></td>
+                <td class="text-end fw-bold text-danger">- {{ p.amount|money }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-4">No company payments yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
