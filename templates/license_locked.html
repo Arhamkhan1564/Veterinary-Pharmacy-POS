@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ ('Free Trial Ended' if renewals == 0 else 'Annual Rent Due') if status.state == 'maintenance' else 'Activation Required' }} - {{ shop_name }}</title>
+  <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    html, body { height: 100%; }
+    body.lock-body { background: #0b2540; color: #212529; }
+
+    .lock-stage { min-height: 100%; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+
+    .lock-card { background: #fff; border-radius: .9rem; width: 100%; max-width: 560px; overflow: hidden; box-shadow: 0 1.5rem 3.5rem rgba(0,0,0,.5); }
+    .lock-brand { display: flex; align-items: center; gap: .75rem; padding: .9rem 1.5rem; background: #f8f9fa; border-bottom: 1px solid #e9ecef; }
+    .lock-brand img { width: 36px; height: 36px; object-fit: contain; }
+    .lock-brand .name { font-weight: 700; font-size: .95rem; line-height: 1.2; color: #0b2540; }
+    .lock-brand .sub { font-size: .75rem; color: #6c757d; letter-spacing: .04em; text-transform: uppercase; }
+
+    .lock-body-inner { padding: 1.75rem 1.5rem 1.5rem; }
+    .lock-icon { width: 56px; height: 56px; border-radius: 50%; background: #fff3cd; color: #997404; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto .85rem; }
+    .lock-card h1 { font-size: 1.45rem; font-weight: 700; text-align: center; color: #0b2540; margin: 0 0 .5rem; }
+    .lock-lead { text-align: center; color: #495057; font-size: .95rem; margin: 0 0 1.25rem; }
+
+    .detail-table { width: 100%; border: 1px solid #e9ecef; border-radius: .5rem; border-collapse: separate; border-spacing: 0; overflow: hidden; margin-bottom: 1.25rem; font-size: .9rem; }
+    .detail-table td { padding: .55rem .85rem; border-bottom: 1px solid #e9ecef; }
+    .detail-table tr:last-child td { border-bottom: 0; }
+    .detail-table td:first-child { color: #6c757d; width: 42%; background: #f8f9fa; }
+    .detail-table td:last-child { font-weight: 600; color: #212529; word-break: break-word; }
+    .badge-trial { background: #fff3cd; color: #664d03; font-weight: 600; border-radius: 1rem; padding: .1rem .55rem; font-size: .75rem; margin-left: .35rem; }
+
+    .contact-box { border: 1px solid #cfe2ff; background: #f1f7ff; border-radius: .5rem; padding: .9rem 1rem; margin-bottom: 1.25rem; font-size: .9rem; }
+    .contact-box .title { font-weight: 700; color: #0b2540; margin-bottom: .4rem; }
+    .contact-box .row-item { display: flex; align-items: center; gap: .6rem; padding: .15rem 0; color: #343a40; }
+    .contact-box .row-item i { color: #0d6efd; width: 1.1rem; text-align: center; }
+    .contact-box .user-select-all { word-break: break-all; }
+
+    .lock-footnote { text-align: center; font-size: .78rem; color: #6c757d; margin-top: 1rem; }
+
+    /* Discreet unlock: the person icon beside the developer's name is the (unmarked) button. */
+    .secret-user { border: 0; background: transparent; padding: 0; margin: 0; width: 1.1rem; color: #0d6efd; cursor: default; line-height: 1; font-size: inherit; }
+    .secret-user:focus-visible { outline: 2px solid #9ec5fe; outline-offset: 2px; border-radius: 3px; }
+    .code-inline { display: none; margin-top: .6rem; padding-top: .6rem; border-top: 1px dashed #b6d4fe; }
+    .code-inline.is-open { display: block; }
+    .code-inline .error { color: #b02a37; font-size: .82rem; margin-top: .35rem; }
+  </style>
+</head>
+<body class="lock-body">
+
+  <main class="lock-stage">
+    <section class="lock-card" role="alertdialog" aria-labelledby="lockTitle" aria-describedby="lockText">
+      <div class="lock-brand">
+        <img src="{{ url_for('static', filename='img/nls-mark.png') }}" alt="" onerror="this.style.display='none'">
+        <div>
+          <div class="name">{{ shop_name }}</div>
+          <div class="sub">Software licence</div>
+        </div>
+      </div>
+
+      <div class="lock-body-inner">
+        <div class="lock-icon"><i class="bi bi-lock-fill"></i></div>
+
+        {% if status.state == 'maintenance' and renewals == 0 %}
+          <h1 id="lockTitle">Free Trial Period Ended</h1>
+          <p class="lead-text lock-lead" id="lockText">
+            Dear {{ owner_name }}, the {{ period_years }}-year free trial of the {{ db_label }} database used by this
+            software has ended. Please contact the developer for further inquiries.
+          </p>
+          <table class="detail-table" aria-label="Licence details">
+            <tr><td>Database</td><td>{{ db_label }} <span class="badge-trial">Free trial</span></td></tr>
+            <tr><td>Database user</td><td class="font-monospace">{{ db_user }}</td></tr>
+            <tr><td>Trial period</td><td>{{ period_years }} year{{ '' if period_years == 1 else 's' }}</td></tr>
+            <tr><td>Trial ended on</td><td>{{ status.period_end.strftime('%d-%m-%Y') }}</td></tr>
+            <tr><td>Customer ID</td><td class="font-monospace user-select-all">{{ customer_id }}</td></tr>
+          </table>
+        {% elif status.state == 'maintenance' %}
+          <h1 id="lockTitle">Annual Rent Due</h1>
+          <p class="lock-lead" id="lockText">
+            Dear {{ owner_name }}, the annual rent for the {{ db_label }} database used by this software is now due.
+            Please contact the developer to pay the rent and continue using the software.
+          </p>
+          <table class="detail-table" aria-label="Licence details">
+            <tr><td>Database</td><td>{{ db_label }} <span class="badge-trial">Rent due</span></td></tr>
+            <tr><td>Database user</td><td class="font-monospace">{{ db_user }}</td></tr>
+            <tr><td>Rent period</td><td>{{ period_years }} year{{ '' if period_years == 1 else 's' }}</td></tr>
+            <tr><td>Period ended on</td><td>{{ status.period_end.strftime('%d-%m-%Y') }}</td></tr>
+            {% if rent_price %}<tr><td>Annual rent</td><td>${{ rent_price }}</td></tr>{% endif %}
+            <tr><td>Customer ID</td><td class="font-monospace user-select-all">{{ customer_id }}</td></tr>
+          </table>
+        {% elif status.state == 'tampered' %}
+          <h1 id="lockTitle">Licence Could Not Be Verified</h1>
+          <p class="lock-lead" id="lockText">The licence records of this software could not be verified on this computer, so it is locked. Please contact the developer.</p>
+          <table class="detail-table" aria-label="Licence details">
+            <tr><td>Customer ID</td><td class="font-monospace user-select-all">{{ customer_id }}</td></tr>
+          </table>
+        {% else %}
+          <h1 id="lockTitle">Software Activation Required</h1>
+          <p class="lock-lead" id="lockText">Dear {{ owner_name }}, this software must be activated before it can be used. Please contact the developer.</p>
+        {% endif %}
+
+        <div class="contact-box">
+          <div class="title">Contact the developer</div>
+          <div class="row-item"><button type="button" class="secret-user" id="secretUser" aria-label="Developer"><i class="bi bi-person-fill"></i></button><span>{{ developer_name }}</span></div>
+          {% if developer_phone %}<div class="row-item"><i class="bi bi-telephone-fill"></i><span>{{ developer_phone }}</span></div>{% endif %}
+          {% if shop_email %}<div class="row-item"><i class="bi bi-envelope-fill"></i><span class="user-select-all">{{ shop_email }}</span></div>{% endif %}
+          <form id="codeInline" class="code-inline{% if error %} is-open{% endif %}" method="POST" action="{{ url_for('license.activate') }}" autocomplete="off">
+            <div class="input-group input-group-sm">
+              <input type="password" id="activationCode" name="code" class="form-control" required autocomplete="off" spellcheck="false" aria-label="Code" {% if error %}autofocus{% endif %}>
+              <button type="submit" class="btn btn-success"><i class="bi bi-unlock-fill me-1"></i>Unlock</button>
+            </div>
+            {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
+          </form>
+        </div>
+
+        <form method="POST" action="{{ url_for('license.exit_software') }}" class="d-grid">
+          <button type="submit" class="btn btn-outline-secondary py-2"><i class="bi bi-power me-2"></i>Close software</button>
+        </form>
+        <p class="lock-footnote"><i class="bi bi-shield-check me-1"></i>Your shop data is safe and has not been changed.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (function () {
+    var box = document.getElementById('codeInline');
+    var code = document.getElementById('activationCode');
+    function toggle(force) {
+      var open = force === undefined ? !box.classList.contains('is-open') : force;
+      box.classList.toggle('is-open', open);
+      if (open) setTimeout(function () { code.focus(); }, 30);
+    }
+    document.getElementById('secretUser').addEventListener('click', function () { toggle(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') toggle(false); });
+  })();
+  </script>
+</body>
+</html>
