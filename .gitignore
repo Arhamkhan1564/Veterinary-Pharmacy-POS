@@ -1,0 +1,43 @@
+# Python and local test environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+build_env/
+
+# Private shop and deployment settings
+.pos-settings*.json
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local data, receipts, generated barcodes and client branding
+instance/
+app_data/
+*.db
+*.db-*
+*.bak
+*.sqlite*
+static/barcodes/
+static/img/logo.png
+day_summaries/
+*.log
+*.csv
+*.pdf
+backups/
+*.zip
+
+# Desktop builds and editor files
+dist/
+build/
+*.spec
+*.exe
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
