@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Companies - {{ shop_name }}{% endblock %}
+{% block content %}
+<h3 class="mb-3"><i class="bi bi-building me-2"></i>Companies</h3>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-header bg-white"><strong>Add Company</strong></div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('companies.add_company') }}" class="row g-3">
+          <div class="col-12">
+            <label class="form-label">Company Name</label>
+            <input type="text" name="name" class="form-control" required>
+          </div>
+          <div class="col-12">
+            <label class="form-label">Phone Number</label>
+            <input type="text" name="phone" class="form-control">
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Add Company</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <h5 class="mb-2">All Companies</h5>
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0 align-middle">
+          <thead class="table-light">
+            <tr>
+              <th>Name</th>
+              <th>Phone</th>
+              <th class="text-end">We Owe</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in companies %}
+            <tr>
+              <td><a href="{{ url_for('companies.company_profile', company_id=c.id) }}">{{ c.name }}</a></td>
+              <td>{{ c.phone or '-' }}</td>
+              <td class="text-end {{ 'text-danger fw-bold' if c.balance > 0 }}">{{ c.balance|money }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('companies.company_profile', company_id=c.id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+                <form method="POST" action="{{ url_for('companies.delete_company', company_id=c.id) }}" class="d-inline">
+                  <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this company profile? Its purchase history stays in stock records but will no longer be linked to a company.');"><i class="bi bi-trash"></i></button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-4">No companies added yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
