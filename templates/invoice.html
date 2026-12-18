@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+{% block title %}Invoice {{ sale.invoice_number }} - {{ shop_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3 no-print">
+  {% if is_new %}
+  <a href="{{ url_for('sales.sales_page') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Sales</a>
+  {% else %}
+  <a href="{{ url_for('sales.bills') }}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Bills</a>
+  {% endif %}
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary" href="{{ url_for('returns.index', invoice=sale.invoice_number) }}">Return Medicine</a>
+    <a href="{{ url_for('sales.view_receipt', sale_id=sale.id, new=1 if is_new else None) }}" class="btn btn-success me-2">
+      <i class="bi bi-receipt me-1"></i>Print Receipt (Thermal)
+    </a>
+    <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer me-1"></i>Print Invoice</button>
+  </div>
+</div>
+
+<div class="invoice-box card shadow-sm p-4 mx-auto" style="max-width: 800px;">
+  <div class="text-center mb-3">
+    <h3 class="mb-0">{{ shop_name }}</h3>
+    <div class="text-muted small">{{ config.SHOP_ADDRESS }}</div>
+    <div class="text-muted small">Phone: {{ config.SHOP_PHONE }}</div>
+  </div>
+  <hr>
+  <div class="row mb-3">
+    <div class="col-6">
+      <strong>Invoice #:</strong> {{ sale.invoice_number }}<br>
+      <strong>Date:</strong> {{ sale.created_at.strftime('%d-%m-%Y %I:%M %p') }}
+    </div>
+    <div class="col-6 text-end">
+      <strong>Customer:</strong> {{ sale.customer_name or 'Walk-in Customer' }}{% if sale.customer_phone %}<br><strong>Phone:</strong> {{ sale.customer_phone }}{% endif %}
+    </div>
+  </div>
+
+  <table class="table table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th>Product</th>
+        <th class="text-center">Qty</th>
+        <th class="text-end">Unit Price</th>
+        <th class="text-end">Item Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in sale.items %}
+      <tr>
+        <td>{{ item.product_name }}</td>
+        <td class="text-center">{{ item.qty }}</td>
+        <td class="text-end">{{ item.unit_price|money }}</td>
+        <td class="text-end">{{ item.item_total|money }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="row justify-content-end">
+    <div class="col-6">
+      <div class="d-flex justify-content-between"><span>Subtotal</span><span>{{ sale.subtotal|money }}</span></div>
+      <div class="d-flex justify-content-between">
+        <span>Discount {% if sale.discount_type == 'percentage' %}({{ sale.discount_value|round(2) }}%){% endif %}</span>
+        <span>- {{ sale.discount_amount|money }}</span>
+      </div>
+      <hr>
+      <div class="d-flex justify-content-between fs-5 fw-bold"><span>Grand Total</span><span>{{ sale.grand_total|money }}</span></div>
+    </div>
+  </div>
+
+  <hr>
+  <p class="text-center text-muted mb-0">Thank you for your business!</p>
+</div>
+
+<style>
+  @media print {
+    .no-print, .sidebar, .navbar, .topbar { display: none !important; }
+    .invoice-box { border: none !important; box-shadow: none !important; }
+    main { padding: 0 !important; }
+  }
+</style>
+{% endblock %}

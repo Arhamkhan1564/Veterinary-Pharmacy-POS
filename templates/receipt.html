@@ -1,0 +1,272 @@
+{% extends 'base.html' %}
+{% block title %}Receipt {{ sale.invoice_number }} - {{ shop_name }}{% endblock %}
+
+{% block extra_head %}
+<style>
+  .receipt-box {
+    width: 80mm;
+    max-width: 100%;
+    margin: 0 auto;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #1a1a1a;
+    background: #fff;
+    padding: 16px 14px 12px;
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px #e2e2e2, 0 6px 20px rgba(0,0,0,0.10);
+  }
+  .receipt-box.w58 { width: 58mm; padding: 12px 8px 10px; }
+
+  .receipt-header {
+    padding-bottom: 6px;
+  }
+
+  .receipt-logo {
+    max-width: 55mm;
+    max-height: 60px;
+    margin: 0 auto 6px;
+    display: block;
+  }
+  .receipt-shopname {
+    font-weight: 800;
+    font-size: 17px;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: #0d0d0d;
+  }
+  .receipt-tagline {
+    font-size: 10.5px;
+    color: #555;
+    line-height: 1.5;
+  }
+  .receipt-motto-urdu {
+    font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, Arial, sans-serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #14532d;
+    margin: 4px 0 5px;
+    line-height: 1.8;
+  }
+  .receipt-divider {
+    border-top: 1.5px dashed #999;
+    margin: 8px 0;
+  }
+  .receipt-divider.thin { margin: 5px 0; border-top: 1px dashed #ccc; }
+  .receipt-meta {
+    font-size: 11.5px;
+    color: #333;
+    line-height: 1.65;
+  }
+  .receipt-meta .label { color: #777; }
+  .receipt-table {
+    width: 100%;
+    font-size: 12px;
+    border-collapse: collapse;
+  }
+  .receipt-table thead th {
+    border-bottom: 1.5px solid #222;
+    padding-bottom: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: #222;
+  }
+  .receipt-table th, .receipt-table td {
+    padding: 4px 0;
+    vertical-align: top;
+  }
+  .receipt-table tbody tr:not(:last-child) td {
+    border-bottom: 1px dotted #ddd;
+  }
+  .receipt-table tbody td.text-start {
+    font-weight: 600;
+  }
+  .receipt-box .small { font-size: 12px; }
+  .receipt-totals {
+    font-size: 12px;
+    color: #333;
+    line-height: 1.8;
+  }
+  .receipt-grandtotal {
+    font-size: 15px;
+    font-weight: 800;
+    color: #0d0d0d;
+    background: #f4f4f4;
+    padding: 6px 8px;
+    border-radius: 4px;
+    margin-top: 2px;
+  }
+  .receipt-thankyou {
+    font-weight: 700;
+    font-size: 13.5px;
+    letter-spacing: 0.6px;
+    color: #14532d;
+  }
+  .receipt-note {
+    font-style: italic;
+    font-size: 10.5px;
+    color: #222;
+  }
+  .receipt-note-urdu {
+    font-style: normal;
+    font-size: 12px;
+    line-height: 1.7;
+    color: #333;
+    font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Segoe UI", Tahoma, Arial, sans-serif;
+  }
+  .receipt-credit {
+    font-size: 9px;
+    color: #999;
+    letter-spacing: 0.2px;
+  }
+  .print-tip {
+    font-size: 12.5px;
+  }
+
+  @media print {
+    @page { size: 80mm auto; margin: 0; }
+    .no-print, .sidebar, .navbar, .topbar, .app-footer { display: none !important; }
+    main { padding: 0 !important; margin: 0 !important; }
+    body { margin: 0; }
+    .receipt-box { width: 100%; padding: 6px; box-shadow: none; border-radius: 0; }
+    .receipt-grandtotal { background: none; padding: 4px 0; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2 no-print">
+  <a href="{{ url_for('sales.view_invoice', sale_id=sale.id, new=1 if is_new else None) }}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back to Invoice
+  </a>
+
+  <div class="btn-group btn-group-sm" role="group" aria-label="Paper width">
+    <input type="radio" class="btn-check" name="paperWidth" id="width80" value="80" autocomplete="off">
+    <label class="btn btn-outline-secondary" for="width80">80mm</label>
+    <input type="radio" class="btn-check" name="paperWidth" id="width58" value="58" autocomplete="off">
+    <label class="btn btn-outline-secondary" for="width58">58mm</label>
+  </div>
+
+  <button onclick="window.print()" class="btn btn-primary btn-sm">
+    <i class="bi bi-printer me-1"></i>Print Receipt
+  </button>
+</div>
+
+<div class="alert alert-info print-tip no-print py-2 px-3 mb-3">
+  <i class="bi bi-info-circle me-1"></i>
+  In the print window, set <strong>Destination</strong> to your thermal/receipt printer
+  (not "Save as PDF"), <strong>Margins</strong> to None, and <strong>Scale</strong> to 100%.
+</div>
+
+<div class="receipt-box" id="receiptBox">
+  <div class="text-center mb-2 receipt-header">
+    {% if shop_logo_exists %}
+    <img src="{{ shop_logo_url }}" alt="{{ shop_name }}" class="receipt-logo">
+    {% endif %}
+    <div class="receipt-shopname">{{ shop_name }}</div>
+    {% if config.SHOP_MOTTO_URDU %}
+    <div class="receipt-motto-urdu" dir="rtl" lang="ur">{{ config.SHOP_MOTTO_URDU }}</div>
+    {% endif %}
+    <div class="receipt-tagline">{{ config.SHOP_ADDRESS }}</div>
+    <div class="receipt-tagline">Ph: {{ config.SHOP_PHONE }}{% if config.SHOP_PHONE_2 %}, {{ config.SHOP_PHONE_2 }}{% endif %}</div>
+    {% if config.SHOP_WHATSAPP_1 or config.SHOP_WHATSAPP_2 %}
+    <div class="receipt-tagline">
+      <i class="bi bi-whatsapp" style="color:#25D366;"></i>
+      {% if config.SHOP_WHATSAPP_1 %}{{ config.SHOP_WHATSAPP_1 }}{% endif %}{% if config.SHOP_WHATSAPP_1 and config.SHOP_WHATSAPP_2 %}, {% endif %}{% if config.SHOP_WHATSAPP_2 %}{{ config.SHOP_WHATSAPP_2 }}{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="receipt-divider"></div>
+  <div class="receipt-meta">
+    <div><span class="label">Invoice#</span> {{ sale.invoice_number }}</div>
+    <div><span class="label">Date</span> {{ sale.created_at.strftime('%d-%m-%Y %I:%M %p') }}</div>
+    <div><span class="label">Customer</span> {{ sale.customer_name or 'Walk-in Customer' }}</div>{% if sale.customer_phone %}<div><span class="label">Phone</span> {{ sale.customer_phone }}</div>{% endif %}
+  </div>
+  <div class="receipt-divider"></div>
+
+  <table class="receipt-table">
+    <thead>
+      <tr>
+        <th class="text-start">Item</th>
+        <th class="text-center">Qty</th>
+        <th class="text-end">Price</th>
+        <th class="text-end">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in sale.items %}
+      <tr>
+        <td class="text-start">{{ item.product_name }}</td>
+        <td class="text-center">{{ item.qty }}</td>
+        <td class="text-end">{{ "%.0f"|format(item.unit_price) }}</td>
+        <td class="text-end">{{ "%.0f"|format(item.item_total) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="receipt-divider"></div>
+  <div class="receipt-totals">
+    <div class="d-flex justify-content-between"><span>Subtotal</span><span>Rs. {{ "%.2f"|format(sale.subtotal) }}</span></div>
+    <div class="d-flex justify-content-between">
+      <span>Discount{% if sale.discount_type == 'percentage' %} ({{ sale.discount_value|round(2) }}%){% endif %}</span>
+      <span>- Rs. {{ "%.2f"|format(sale.discount_amount) }}</span>
+    </div>
+    <div class="d-flex justify-content-between receipt-grandtotal">
+      <span>TOTAL</span><span>Rs. {{ "%.2f"|format(sale.grand_total) }}</span>
+    </div>
+  </div>
+  <div class="receipt-divider"></div>
+
+  <div class="text-center receipt-thankyou">Thanks for shopping</div>
+  {% if config.RECEIPT_NOTE_LINE1 %}
+  <div class="text-center receipt-note receipt-note-urdu mt-1" dir="rtl" lang="ur">{{ config.RECEIPT_NOTE_LINE1 }}</div>
+  {% endif %}
+  {% if config.RECEIPT_NOTE_LINE2 %}
+  <div class="text-center receipt-note receipt-note-urdu" dir="rtl" lang="ur">{{ config.RECEIPT_NOTE_LINE2 }}</div>
+  {% endif %}
+  {% if config.RECEIPT_NOTE_LINE3 %}
+  <div class="text-center receipt-note receipt-note-urdu" dir="rtl" lang="ur">{{ config.RECEIPT_NOTE_LINE3 }}</div>
+  {% endif %}
+
+  <div class="receipt-divider thin"></div>
+  <div class="text-center receipt-credit">
+    Software by {{ developer_name }}{% if developer_phone %} &bull; Contact: {{ developer_phone }}{% endif %}
+  </div>
+</div>
+
+<script>
+  (function () {
+    var box = document.getElementById('receiptBox');
+    var radio80 = document.getElementById('width80');
+    var radio58 = document.getElementById('width58');
+    var pageSizeTag = document.createElement('style');
+    document.head.appendChild(pageSizeTag);
+
+    function applyWidth(mm) {
+      box.classList.toggle('w58', mm === '58');
+      pageSizeTag.textContent = '@media print { @page { size: ' + mm + 'mm auto; margin: 0; } }';
+      try { localStorage.setItem('receiptPaperWidth', mm); } catch (e) {}
+    }
+
+    var saved = '{{ config.RECEIPT_DEFAULT_WIDTH_MM|default(80) }}';
+    try {
+      saved = localStorage.getItem('receiptPaperWidth') || saved;
+    } catch (e) {}
+
+    if (String(saved) === '58') {
+      radio58.checked = true;
+    } else {
+      radio80.checked = true;
+    }
+    applyWidth(String(saved) === '58' ? '58' : '80');
+
+    radio80.addEventListener('change', function () { applyWidth('80'); });
+    radio58.addEventListener('change', function () { applyWidth('58'); });
+
+    window.addEventListener('load', function () {
+      setTimeout(function () { window.print(); }, 300);
+    });
+  })();
+</script>
+{% endblock %}
