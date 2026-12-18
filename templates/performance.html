@@ -1,0 +1,195 @@
+{% extends 'base.html' %}
+{% block title %}Performance - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+  <h3 class="mb-0"><i class="bi bi-graph-up-arrow me-2"></i>Performance</h3>
+</div>
+<p class="text-muted small mb-4">
+  Click any card to open its details. Profit = Sales &minus; Cost of goods &minus; Expenses
+  (the same as the dashboard's Net Profit).
+</p>
+
+<!-- ============ TODAY'S SNAPSHOT ============ -->
+<div class="row g-3 mb-3">
+  <div class="col-6 col-md-3">
+    <div class="card summary-card shadow-sm h-100">
+      <div class="card-body">
+        <div class="text-muted small">Today's Sales</div>
+        <div class="fs-4 fw-bold">{{ todays_sales|money }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card summary-card shadow-sm h-100 {{ 'border-success' if todays_net_profit >= 0 else 'border-danger' }}">
+      <div class="card-body">
+        <div class="text-muted small">Today's Net Profit</div>
+        <div class="fs-4 fw-bold {{ 'text-success' if todays_net_profit >= 0 else 'text-danger' }}">{{ todays_net_profit|money }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ THREE GROUPS OF CARDS ============ -->
+<div class="row g-3 mb-3">
+  <!-- Monthly -->
+  <div class="col-12 col-lg-4">
+    <div class="perf-group-title"><i class="bi bi-calendar3 me-1"></i>This Month <span class="text-muted fw-normal" id="lblMonth"></span></div>
+    <div class="row g-2">
+      <div class="col-6">
+        <div class="card summary-card perf-card shadow-sm h-100" role="button" tabindex="0" data-group="monthly" data-metric="sales">
+          <div class="card-body">
+            <div class="text-muted small">Monthly Sales</div>
+            <div class="perf-card-val fw-bold" id="valMonthlySales">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card summary-card perf-card shadow-sm h-100" role="button" tabindex="0" data-group="monthly" data-metric="profit">
+          <div class="card-body">
+            <div class="text-muted small">Monthly Profit</div>
+            <div class="perf-card-val fw-bold" id="valMonthlyProfit">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yearly -->
+  <div class="col-12 col-lg-4">
+    <div class="perf-group-title"><i class="bi bi-calendar-week me-1"></i>This Year <span class="text-muted fw-normal" id="lblYear"></span></div>
+    <div class="row g-2">
+      <div class="col-6">
+        <div class="card summary-card perf-card shadow-sm h-100" role="button" tabindex="0" data-group="yearly" data-metric="sales">
+          <div class="card-body">
+            <div class="text-muted small">Yearly Sales</div>
+            <div class="perf-card-val fw-bold" id="valYearlySales">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card summary-card perf-card shadow-sm h-100" role="button" tabindex="0" data-group="yearly" data-metric="profit">
+          <div class="card-body">
+            <div class="text-muted small">Yearly Profit</div>
+            <div class="perf-card-val fw-bold" id="valYearlyProfit">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Till now -->
+  <div class="col-12 col-lg-4">
+    <div class="perf-group-title"><i class="bi bi-infinity me-1"></i>Till Now <span class="text-muted fw-normal" id="lblAll"></span></div>
+    <div class="row g-2">
+      <div class="col-6">
+        <div class="card summary-card perf-card shadow-sm h-100" role="button" tabindex="0" data-group="alltime" data-metric="sales">
+          <div class="card-body">
+            <div class="text-muted small">Total Sales</div>
+            <div class="perf-card-val fw-bold" id="valAllSales">-</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card summary-card perf-card shadow-sm h-100" role="button" tabindex="0" data-group="alltime" data-metric="profit">
+          <div class="card-body">
+            <div class="text-muted small">Total Profit</div>
+            <div class="perf-card-val fw-bold" id="valAllProfit">-</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DROP-DOWN PANELS ============ -->
+
+<!-- 1) MONTHLY: performance card for every day -->
+<div class="collapse perf-panel" id="panelMonthly">
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <strong id="monthlyTitle">Daily Sales</strong>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Metric">
+          <button type="button" class="btn btn-outline-primary" data-switch-metric="sales">Sales</button>
+          <button type="button" class="btn btn-outline-primary" data-switch-metric="profit">Profit</button>
+        </div>
+        <input type="month" class="form-control form-control-sm" id="monthPicker" style="width: 10.5rem;">
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row g-2 mb-3" id="monthlyStats"></div>
+      <div class="perf-chart-box mb-3"><canvas id="monthChart"></canvas></div>
+      <div class="perf-day-grid" id="dayGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2) YEARLY: graph of monthly sales and profit -->
+<div class="collapse perf-panel" id="panelYearly">
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <strong id="yearlyTitle">Monthly Sales &amp; Profit</strong>
+      <div class="d-flex align-items-center gap-2">
+        <label for="yearPicker" class="small text-muted mb-0">Year</label>
+        <select class="form-select form-select-sm" id="yearPicker" style="width: 7rem;"></select>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row g-2 mb-3" id="yearlyStats"></div>
+      <div class="perf-chart-box"><canvas id="yearChart"></canvas></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 align-middle" id="yearTable">
+        <thead class="table-light">
+          <tr>
+            <th>Month</th>
+            <th class="text-end col-sales">Sales</th>
+            <th class="text-end">Cost of Goods</th>
+            <th class="text-end">Expenses</th>
+            <th class="text-end col-profit">Profit</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- 3) TILL NOW: yearly performance -->
+<div class="collapse perf-panel" id="panelAlltime">
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-white">
+      <strong>Yearly Performance</strong>
+      <span class="text-muted small ms-2" id="alltimeSub"></span>
+    </div>
+    <div class="card-body">
+      <div class="row g-2 mb-3" id="alltimeStats"></div>
+      <div class="perf-chart-box"><canvas id="allChart"></canvas></div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0 align-middle" id="allTable">
+        <thead class="table-light">
+          <tr>
+            <th>Year</th>
+            <th class="text-end">Invoices</th>
+            <th class="text-end col-sales">Sales</th>
+            <th class="text-end">Cost of Goods</th>
+            <th class="text-end">Expenses</th>
+            <th class="text-end col-profit">Profit</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card-footer bg-white text-muted small">Click a year to see its monthly graph.</div>
+  </div>
+</div>
+
+<script id="perfData" type="application/json">{{ perf_data|tojson }}</script>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/performance.js') }}"></script>
+{% endblock %}

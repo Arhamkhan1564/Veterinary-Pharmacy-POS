@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Performance - Locked - {{ shop_name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-center">
+  <div class="card shadow-sm mt-5" style="max-width: 380px; width: 100%;">
+    <div class="card-body text-center p-4">
+      <i class="bi bi-shield-lock-fill fs-1 text-primary mb-2 d-block"></i>
+      <h5 class="mb-3">Performance is Password Protected</h5>
+      <form method="POST" action="{{ url_for('performance.performance_page') }}">
+        <div class="mb-3 text-start">
+          <label class="form-label">Password</label>
+          <input type="password" name="password" class="form-control" autofocus required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100"><i class="bi bi-unlock-fill me-1"></i>View Performance</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
