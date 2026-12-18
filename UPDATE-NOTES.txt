@@ -1,0 +1,14 @@
+UPDATE: 7 November 2026
+
+- Removed the Dr AI feature, menus, routes, voice tools and training files.
+- Simplified the Returns page and removed example amounts and invoice numbers.
+- Medicine subtotal and editable cash refund still work separately.
+- Stock updates, cash deductions and refund receipts retain their existing behavior.
+
+INSTALL
+Back up your existing app folder and app_data, then close the app.
+Extract this ZIP into a new folder. Keep your existing app_data beside desktop_app.py.
+For Python: install requirements.txt, then run python desktop_app.py.
+For Windows EXE: run build.bat on Windows; use dist/NLS-Shop.exe beside your existing app_data.
+This ZIP contains source code, not a compiled Windows EXE.
+For Flask deployments, preserve instance/nls.db or DATABASE_URL.
