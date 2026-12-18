@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Customer Phone List · {{ shop_name }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-3"><div><h3>Customer Phone List</h3><p class="text-muted mb-0">Phone numbers provided during billing. {{ contacts|length }} saved contacts.</p></div><div><a href="{{ url_for('sales.sales_page') }}" class="btn btn-outline-secondary">Back to Billing</a> <a href="{{ url_for('sales.customer_phones', export='csv', q=q) }}" class="btn btn-success">Download CSV</a></div></div>
+<form method="get" class="input-group mb-3"><input class="form-control" name="q" value="{{ q }}" aria-label="Search customer phones" placeholder="Search name or phone number"><button class="btn btn-outline-primary">Search</button></form>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Customer</th><th>Phone</th><th>Bills</th><th>Last purchase</th></tr></thead><tbody>{% for c in contacts %}<tr><td>{{ c.name or 'Walk-in Customer' }}</td><td>{{ c.phone }}</td><td>{{ c.count }}</td><td>{{ c.last_sale.strftime('%d %b %Y %I:%M %p') }}</td></tr>{% else %}<tr><td colspan="4" class="text-center text-muted py-4">No phone numbers found.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
