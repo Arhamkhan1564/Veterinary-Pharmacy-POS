@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Remaining Stock - {{ shop_name }}{% endblock %}
+{% block content %}
+<h3 class="mb-3"><i class="bi bi-boxes me-2"></i>Remaining Stock</h3>
+
+{% if low_stock_alerts %}
+<div class="alert alert-danger">
+  <strong><i class="bi bi-exclamation-triangle-fill me-1"></i>Low Stock Alert</strong>
+  <table class="table table-sm mb-0 mt-2 bg-transparent">
+    <tbody>
+      {% for p in low_stock_alerts %}
+      <tr>
+        <td>{{ p.name }}</td>
+        <td>{{ p.category_label }}</td>
+        <td class="text-end"><span class="badge bg-danger">{{ p.stock_qty }} {{ p.unit_label }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<ul class="nav nav-tabs mb-3" id="stockTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-all" type="button">All</button></li>
+  {% for key, label in categories %}
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-{{ key }}" type="button">{{ label }}</button></li>
+  {% endfor %}
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tab-all">
+    {{ stock_table(all_products) }}
+  </div>
+  {% for key, label in categories %}
+  <div class="tab-pane fade" id="tab-{{ key }}">
+    {{ stock_table(by_category.get(key, [])) }}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% macro stock_table(products) %}
+<div class="card shadow-sm">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Product</th>
+          <th>Category</th>
+          <th>Stock</th>
+          <th>Unit</th>
+          <th>Expiry</th>
+          <th class="text-end">Selling Price</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td>{{ p.name }}</td>
+          <td>{{ p.category_label }}</td>
+          <td>
+            {% if p.is_low_stock %}
+              <span class="badge bg-danger">{{ p.stock_qty }}</span>
+            {% elif p.is_near_low_stock %}
+              <span class="badge bg-warning text-dark">{{ p.stock_qty }}</span>
+            {% else %}
+              {{ p.stock_qty }}
+            {% endif %}
+          </td>
+          <td>{{ p.unit_label }}</td>
+          <td>
+            {{ p.expiry_date.strftime('%d-%m-%Y') if p.expiry_date else '-' }}
+            {% if p.is_expiring_soon %}<span class="badge bg-danger ms-1">Soon</span>{% endif %}
+          </td>
+          <td class="text-end">{{ p.selling_price|money }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No products in this category.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endmacro %}
